@@ -1,0 +1,15 @@
+$kind: http-request
+url: http://localhost:5000/api/tank/6b2804bb232dba54e26e30ca
+method: PUT
+body:
+  type: json
+  content: "{\r
+
+    \    \"level\": 60,\r
+
+    \    \"volume\": 120,\r
+
+    \    \"status\": \"Low\"\r
+
+    }"
+order: 4000
