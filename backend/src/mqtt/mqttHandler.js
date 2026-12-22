@@ -22,23 +22,34 @@ mqttClient.on('message', async (receivedTopic, message) => {
 
         console.log('Mesure reçue :', data);
 
+        const validTimestamp = !isNaN(Date.parse(data.timestamp));
+
         if (
-            data.level === undefined ||
-            data.volume === undefined ||
-            !['real', 'simulated'].includes(data.source)
+            !data.deviceId ||
+            typeof data.deviceId !== 'string' ||
+            !validTimestamp ||
+            !['real', 'simulated'].includes(data.source) ||
+            typeof data.level !== 'number' ||
+            !Number.isFinite(data.level) ||
+            data.level < 0 ||
+            data.level > 100 ||
+            typeof data.volume !== 'number' ||
+            !Number.isFinite(data.volume) ||
+            data.volume < 0
         ) {
-            console.log('Données MQTT invalides');
+            console.log('Données MQTT invalides : message ignoré.');
             return;
         }
 
-     const tank = await Tank.create({
-    level: data.level,
-    volume: data.volume,
-    status: data.status || 'Normal',
-    deviceId: data.deviceId,
-    timestamp: new Date(data.timestamp),
-    source: data.source
-});
+        const tank = await Tank.create({
+            level: data.level,
+            volume: data.volume,
+            status: data.status || 'Normal',
+            deviceId: data.deviceId,
+            timestamp: new Date(data.timestamp),
+            source: data.source
+        });
+
         console.log('Mesure enregistrée dans MongoDB :', tank._id);
 
     } catch (error) {

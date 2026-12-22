@@ -13,7 +13,7 @@ require('./src/mqtt/mqttHandler');
 dotenv.config();
 
 const app = express();
-
+console.log("FICHIER SERVER.JS :", __filename);
 // ===============================
 // MIDDLEWARES
 // ===============================
@@ -23,6 +23,10 @@ app.use(express.json());
 // ===============================
 // ROUTES D'AUTHENTIFICATION
 // ===============================
+app.use((req, res, next) => {
+    console.log("REQUETE RECUE :", req.method, req.originalUrl);
+    next();
+});
 app.use('/api/auth', authRoutes);
 
 // ===============================
@@ -177,6 +181,56 @@ app.delete('/api/tank/:id', verifyToken, async (req, res) => {    try {
             success: true,
             message: 'Mesure supprimée avec succès',
             data: deletedTank
+        });
+
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            message: error.message
+        });
+    }
+});
+
+// ===============================
+// COMMANDER LA LED DE L'ESP32
+// ===============================
+console.log("ROUTE LED CHARGÉE");
+
+app.post('/api/tank/led', verifyToken, verifyRole('ADMIN'), (req, res) => {
+    try {
+        const { state } = req.body;
+
+        if (!['ON', 'OFF'].includes(state)) {
+            return res.status(400).json({
+                success: false,
+                message: 'La commande doit être ON ou OFF'
+            });
+        }
+
+        const topic = 'kit-esp32/03/A/team03/command';
+
+        const message = JSON.stringify({
+            deviceId: 'ESP32_01',
+            command: 'LED',
+            state: state
+        });
+
+        mqttClient.publish(topic, message, { qos: 1 }, (error) => {
+            if (error) {
+                return res.status(500).json({
+                    success: false,
+                    message: 'Erreur lors de l’envoi de la commande MQTT'
+                });
+            }
+
+            res.status(200).json({
+                success: true,
+                message: `Commande LED ${state} envoyée`,
+                data: {
+                    deviceId: 'ESP32_01',
+                    state: state
+                }
+            });
         });
 
     } catch (error) {
