@@ -9,6 +9,7 @@ const authRoutes = require('./src/routes/authRoutes');
 const verifyToken = require('./src/middleware/authMiddleware');
 const verifyRole = require('./src/middleware/roleMiddleware');
 const mqttClient = require('./src/mqtt/mqttClient');
+require('./src/mqtt/mqttHandler');
 dotenv.config();
 
 const app = express();

@@ -1,9 +1,6 @@
-
 const mongoose = require('mongoose');
 
-// Création du schéma du réservoir
 const tankSchema = new mongoose.Schema({
-
     level: {
         type: Number,
         required: true,
@@ -23,14 +20,25 @@ const tankSchema = new mongoose.Schema({
         default: 'Normal'
     },
 
+    deviceId: {
+        type: String
+    },
+
+    timestamp: {
+        type: Date
+    },
+
+    source: {
+        type: String,
+        enum: ['real', 'simulated']
+    },
+
     date: {
         type: Date,
         default: Date.now
     }
-
 });
 
-// Création du modèle Tank
 const Tank = mongoose.model('Tank', tankSchema);
 
 module.exports = Tank;

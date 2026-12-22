@@ -31,12 +31,14 @@ mqttClient.on('message', async (receivedTopic, message) => {
             return;
         }
 
-        const tank = await Tank.create({
-            level: data.level,
-            volume: data.volume,
-            status: data.status || 'Normal'
-        });
-
+     const tank = await Tank.create({
+    level: data.level,
+    volume: data.volume,
+    status: data.status || 'Normal',
+    deviceId: data.deviceId,
+    timestamp: new Date(data.timestamp),
+    source: data.source
+});
         console.log('Mesure enregistrée dans MongoDB :', tank._id);
 
     } catch (error) {
