@@ -1,8 +1,8 @@
-
 const mqttClient = require('./mqttClient');
-const Tank = require('../models/Tank');
+const Device = require('../models/Device');
+require('dotenv').config();
 
-const topic = 'kit-esp32/03/A/team03/telemetry';
+const topic = `${process.env.MQTT_TOPIC_PREFIX}/telemetry`;
 
 mqttClient.on('connect', () => {
     mqttClient.subscribe(topic, (err) => {
@@ -20,37 +20,38 @@ mqttClient.on('message', async (receivedTopic, message) => {
     try {
         const data = JSON.parse(message.toString());
 
-        console.log('Mesure reçue :', data);
+        console.log('Données Smart Home reçues :', data);
 
-        const validTimestamp = !isNaN(Date.parse(data.timestamp));
+        const validStates = ['ON', 'OFF', 'OPEN', 'CLOSED'];
 
         if (
             !data.deviceId ||
             typeof data.deviceId !== 'string' ||
-            !validTimestamp ||
+            !validStates.includes(data.state) ||
             !['real', 'simulated'].includes(data.source) ||
-            typeof data.level !== 'number' ||
-            !Number.isFinite(data.level) ||
-            data.level < 0 ||
-            data.level > 100 ||
-            typeof data.volume !== 'number' ||
-            !Number.isFinite(data.volume) ||
-            data.volume < 0
+            isNaN(Date.parse(data.timestamp))
         ) {
             console.log('Données MQTT invalides : message ignoré.');
             return;
         }
 
-        const tank = await Tank.create({
-            level: data.level,
-            volume: data.volume,
-            status: data.status || 'Normal',
-            deviceId: data.deviceId,
-            timestamp: new Date(data.timestamp),
-            source: data.source
-        });
+        const device = await Device.findOneAndUpdate(
+            { deviceId: data.deviceId },
+            {
+                state: data.state,
+                lastSeen: new Date(data.timestamp),
+                source: data.source,
+                connectionStatus: 'online'
+            },
+            { new: true, runValidators: true }
+        );
 
-        console.log('Mesure enregistrée dans MongoDB :', tank._id);
+        if (!device) {
+            console.log('Appareil introuvable :', data.deviceId);
+            return;
+        }
+
+        console.log('Appareil mis à jour :', device.name);
 
     } catch (error) {
         console.error('Erreur traitement MQTT :', error.message);
