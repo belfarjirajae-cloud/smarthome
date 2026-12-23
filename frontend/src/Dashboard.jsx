@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import Chart from './Chart'
 
 export default function Dashboard({ token, logout }) {
   const isAdmin = localStorage.getItem('role') === 'ADMIN'
@@ -82,6 +83,8 @@ export default function Dashboard({ token, logout }) {
             </small>
           </div>
         )}
+
+        {isAdmin && <Chart token={token} />}
 
         <h2 id="devices">Appareils</h2>
         <div className="grid">
