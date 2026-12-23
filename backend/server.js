@@ -50,6 +50,7 @@ async function start() {
   client.on('error', (e) => console.log('MQTT error:', e.message));
   client.on('message', async (topic, payload) => {
     try {
+       if (!topic.endsWith('/telemetry')) return;
       const data = JSON.parse(payload.toString());
       if (new Date(data.timestamp).getFullYear() < 2025) return;
       await Measure.create(data);
@@ -60,6 +61,7 @@ async function start() {
   });
     require('./commands')(app, auth, client);
       require('./scenarios')(app, auth, adminOnly, client);
+  require('./alerts')(app, auth, adminOnly, client);
   app.listen(3000, () => console.log('API on http://localhost:3000'));
 }
 start().catch((e) => console.log('Error:', e.message));
