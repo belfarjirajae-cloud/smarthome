@@ -68,11 +68,11 @@ app.get('/api/admin', verifyToken, verifyRole('ADMIN'), (req, res) => {
         user: req.user
     });
 });
-
 // ===============================
 // AJOUTER UNE MESURE
 // ===============================
-app.post('/api/tank', verifyToken, async (req, res) => {    try {
+app.post('/api/tank', verifyToken, verifyRole('ADMIN'), async (req, res) => {
+    try {
         const { level, volume, status } = req.body;
 
         if (level === undefined || volume === undefined || !status) {
@@ -110,7 +110,6 @@ app.post('/api/tank', verifyToken, async (req, res) => {    try {
         });
     }
 });
-
 // ===============================
 // RECUPERER TOUTES LES MESURES
 // ===============================
@@ -129,11 +128,11 @@ app.get('/api/tank', verifyToken, async (req, res) => {    try {
         });
     }
 });
-
 // ===============================
 // MODIFIER UNE MESURE
 // ===============================
-app.put('/api/tank/:id', verifyToken, async (req, res) => {    try {
+app.put('/api/tank/:id', verifyToken, verifyRole('ADMIN'), async (req, res) => {
+    try {
         const updatedTank = await Tank.findByIdAndUpdate(
             req.params.id,
             req.body,
@@ -167,7 +166,8 @@ app.put('/api/tank/:id', verifyToken, async (req, res) => {    try {
 // ===============================
 // SUPPRIMER UNE MESURE
 // ===============================
-app.delete('/api/tank/:id', verifyToken, async (req, res) => {    try {
+app.delete('/api/tank/:id', verifyToken, verifyRole('ADMIN'), async (req, res) => {
+    try {
         const deletedTank = await Tank.findByIdAndDelete(req.params.id);
 
         if (!deletedTank) {
@@ -190,7 +190,6 @@ app.delete('/api/tank/:id', verifyToken, async (req, res) => {    try {
         });
     }
 });
-
 // ===============================
 // COMMANDER LA LED DE L'ESP32
 // ===============================
