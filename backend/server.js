@@ -10,6 +10,7 @@ const roomRoutes = require('./src/routes/roomRoutes');
 const deviceRoutes = require('./src/routes/deviceRoutes');
 const scenarioRoutes = require('./src/routes/scenarioRoutes');
 const alertRoutes = require('./src/routes/alertRoutes');
+const commandRoutes = require('./src/routes/commandRoutes'); 
 
 const verifyToken = require('./src/middleware/authMiddleware');
 const verifyRole = require('./src/middleware/roleMiddleware');
@@ -33,6 +34,7 @@ app.use('/api/rooms', roomRoutes);
 app.use('/api/devices', deviceRoutes);
 app.use('/api/scenarios', scenarioRoutes);
 app.use('/api/alerts', alertRoutes);
+app.use('/api/commands', commandRoutes);
 
 // Route principale
 app.get('/', (req, res) => {
