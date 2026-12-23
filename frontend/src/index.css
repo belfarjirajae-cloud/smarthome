@@ -1,0 +1,18 @@
+body { margin: 0; font-family: system-ui, sans-serif; background: #f5f3ff; color: #1e1b4b; }
+main { max-width: 360px; margin: 60px auto; padding: 24px; background: white; border-radius: 12px; }
+form { display: flex; flex-direction: column; gap: 12px; }
+input, button { padding: 10px; font-size: 15px; border-radius: 8px; border: 1px solid #ddd6fe; }
+button { background: #6d28d9; color: white; border: none; cursor: pointer; margin: 4px; }
+.error { color: #b91c1c; }
+.layout { display: flex; min-height: 100vh; }
+aside { width: 200px; background: #4c1d95; color: white; padding: 20px; display: flex; flex-direction: column; gap: 16px; }
+aside a { color: white; text-decoration: none; }
+.content { flex: 1; padding: 24px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+.card { background: white; border-radius: 14px; padding: 16px; margin-bottom: 12px; box-shadow: 0 2px 8px #0000000f; }
+.card strong { display: block; font-size: 24px; }
+.row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.center { text-align: center; }
+.bulb { font-size: 48px; filter: grayscale(1); opacity: .4; }
+.bulb.on { filter: none; opacity: 1; }
+@media (max-width: 700px) { .layout { flex-direction: column; } aside { width: auto; } }
