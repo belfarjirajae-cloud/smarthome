@@ -1,0 +1,8 @@
+{
+    "source":  "simulated",
+    "timestamp":  "2026-12-22T14:00:00Z",
+    "volume":  150,
+    "level":  150,
+    "deviceId":  "ESP32_01",
+    "status":  "Normal"
+}
