@@ -1,68 +1,84 @@
+
 require('dotenv').config();
+
 const express = require('express');
-const mqtt = require('mqtt');
+const cors = require('cors');
 const mongoose = require('mongoose');
-const bcrypt = require('bcrypt');
-const jwt = require('jsonwebtoken');
-const { Measure, User } = require('./models');
+
+const authRoutes = require('./src/routes/authRoutes');
+const roomRoutes = require('./src/routes/roomRoutes');
+const deviceRoutes = require('./src/routes/deviceRoutes');
+const scenarioRoutes = require('./src/routes/scenarioRoutes');
+const alertRoutes = require('./src/routes/alertRoutes');
+const commandRoutes = require('./src/routes/commandRoutes');
+
+const verifyToken = require('./src/middleware/authMiddleware');
+const verifyRole = require('./src/middleware/roleMiddleware');
+
+require('./src/mqtt/mqttHandler');
 
 const app = express();
+
+// Middlewares
+app.use(cors());
 app.use(express.json());
 
-app.post('/api/auth/login', async (req, res) => {
-  const { email, password } = req.body || {};
-  if (typeof email !== 'string' || typeof password !== 'string')
-    return res.status(400).json({ error: 'email and password required' });
-  const user = await User.findOne({ email: email.toLowerCase() });
-  if (!user || !(await bcrypt.compare(password, user.passwordHash)))
-    return res.status(401).json({ error: 'wrong credentials' });
-  const token = jwt.sign({ id: user.id, role: user.role },
-    process.env.JWT_SECRET, { expiresIn: '2h' });
-  res.json({ token, role: user.role });
-});
-
-function auth(req, res, next) {
-  try {
-    const token = (req.headers.authorization || '').replace('Bearer ', '');
-    req.user = jwt.verify(token, process.env.JWT_SECRET);
+app.use((req, res, next) => {
+    console.log('REQUETE :', req.method, req.originalUrl);
     next();
-  } catch {
-    res.status(401).json({ error: 'not authenticated' });
-  }
-}
-const adminOnly = (req, res, next) =>
-  req.user.role === 'ADMIN' ? next() : res.status(403).json({ error: 'forbidden' });
-
-app.get('/api/measures', auth, adminOnly, async (req, res) => {
-  res.json(await Measure.find().sort({ timestamp: -1 }).limit(20));
 });
-require('./rooms')(app, auth, adminOnly);
-require('./devices')(app, auth, adminOnly);
 
-async function start() {
-  await mongoose.connect(process.env.MONGO_URI);
-  console.log('MongoDB connected');
-  require('./users')(app, auth, adminOnly);
-  const client = mqtt.connect(process.env.MQTT_URL);
-  client.on('connect', () => {
-    console.log('MQTT connected');
-    client.subscribe(process.env.BASE_TOPIC + '/telemetry');
-  });
-  client.on('error', (e) => console.log('MQTT error:', e.message));
-  client.on('message', async (topic, payload) => {
-    try {
-       if (!topic.endsWith('/telemetry')) return;
-      const data = JSON.parse(payload.toString());
-      if (new Date(data.timestamp).getFullYear() < 2025) return;
-      await Measure.create(data);
-      console.log('Saved:', data.temperature);
-    } catch (e) {
-      console.log('Rejected:', e.message);
-    }
-  });
-    require('./commands')(app, auth, client);
-      require('./scenarios')(app, auth, adminOnly, client);
-  require('./alerts')(app, auth, adminOnly, client);
-  app.listen(3000, () => console.log('API on http://localhost:3000'));
-}
-start().catch((e) => console.log('Error:', e.message));
+// Routes
+app.use('/api/auth', authRoutes);
+app.use('/api/rooms', roomRoutes);
+app.use('/api/devices', deviceRoutes);
+app.use('/api/scenarios', scenarioRoutes);
+app.use('/api/alerts', alertRoutes);
+app.use('/api/commands', commandRoutes);
+
+// Route principale
+app.get('/', (req, res) => {
+    res.send('Bienvenue dans Smart Home API');
+});
+
+// Test
+app.get('/api/status', (req, res) => {
+    res.json({
+        success: true,
+        message: 'Smart Home fonctionne correctement',
+        status: 'active'
+    });
+});
+
+// Profile
+app.get('/api/profile', verifyToken, (req, res) => {
+    res.status(200).json({
+        success: true,
+        message: 'Accès autorisé',
+        user: req.user
+    });
+});
+
+// Admin
+app.get('/api/admin', verifyToken, verifyRole('ADMIN'), (req, res) => {
+    res.status(200).json({
+        success: true,
+        message: 'Bienvenue dans l’espace administrateur',
+        user: req.user
+    });
+});
+
+// Connexion MongoDB
+const PORT = process.env.PORT || 5000;
+
+mongoose.connect(process.env.MONGODB_URI)
+    .then(() => {
+        console.log('Connexion à MongoDB réussie');
+
+        app.listen(PORT, () => {
+            console.log(`Smart Home démarré sur le port ${PORT}`);
+        });
+    })
+    .catch((error) => {
+        console.error('Erreur MongoDB :', error.message);
+    });
