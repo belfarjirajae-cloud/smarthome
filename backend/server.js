@@ -58,7 +58,7 @@ async function start() {
       console.log('Rejected:', e.message);
     }
   });
-
+    require('./commands')(app, auth, client);
   app.listen(3000, () => console.log('API on http://localhost:3000'));
 }
 start().catch((e) => console.log('Error:', e.message));
