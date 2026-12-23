@@ -59,6 +59,7 @@ async function start() {
     }
   });
     require('./commands')(app, auth, client);
+      require('./scenarios')(app, auth, adminOnly, client);
   app.listen(3000, () => console.log('API on http://localhost:3000'));
 }
 start().catch((e) => console.log('Error:', e.message));
