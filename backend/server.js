@@ -36,7 +36,8 @@ const adminOnly = (req, res, next) =>
 app.get('/api/measures', auth, adminOnly, async (req, res) => {
   res.json(await Measure.find().sort({ timestamp: -1 }).limit(20));
 });
-
+require('./rooms')(app, auth, adminOnly);
+require('./devices')(app, auth, adminOnly);
 async function start() {
   await mongoose.connect(process.env.MONGO_URI);
   console.log('MongoDB connected');
