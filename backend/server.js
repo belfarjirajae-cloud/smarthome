@@ -11,7 +11,7 @@ const deviceRoutes = require('./src/routes/deviceRoutes');
 const scenarioRoutes = require('./src/routes/scenarioRoutes');
 const alertRoutes = require('./src/routes/alertRoutes');
 const commandRoutes = require('./src/routes/commandRoutes');
-
+const scheduleRoutes = require('./src/routes/scheduleRoutes');
 const verifyToken = require('./src/middleware/authMiddleware');
 const verifyRole = require('./src/middleware/roleMiddleware');
 
@@ -35,7 +35,8 @@ app.use('/api/devices', deviceRoutes);
 app.use('/api/scenarios', scenarioRoutes);
 app.use('/api/alerts', alertRoutes);
 app.use('/api/commands', commandRoutes);
-
+app.use('/api/schedules', scheduleRoutes);
+require('./src/scheduler');
 // Route principale
 app.get('/', (req, res) => {
     res.send('Bienvenue dans Smart Home API');
