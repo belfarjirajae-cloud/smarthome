@@ -1,0 +1,35 @@
+.d-app { display: flex; min-height: 100vh; background: #f7f6fd; color: #1e1b4b; }
+.d-app .d-side { width: 190px; flex: none; padding: 20px 12px; gap: 6px; background: linear-gradient(#3b0f8c, #5b21b6); }
+.d-logo { display: flex; flex-direction: column; align-items: center; font-size: 34px; margin-bottom: 18px; }
+.d-logo b { font-size: 18px; }
+.d-logo small { font-size: 10px; opacity: .8; }
+.d-side a { padding: 10px 12px; border-radius: 10px; }
+.d-side a:hover { background: #7c3aed; }
+.d-content { flex: 1; min-width: 0; padding: 20px; }
+.d-content header { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
+.d-content header div { margin-right: auto; }
+.d-content h1 { margin: 0; font-size: 24px; }
+.d-content header p { margin: 4px 0; font-size: 13px; }
+.d-badge { padding: 4px 12px; border-radius: 20px; background: #fee2e2; color: #b91c1c; }
+.d-badge.on { background: #dcfce7; color: #15803d; }
+.d-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin: 14px 0; }
+.d-stat { display: flex; align-items: center; gap: 14px; padding: 14px; border-radius: 14px; color: inherit; text-decoration: none; }
+.d-stat span { font-size: 32px; }
+.d-stat strong { display: block; font-size: 22px; }
+.violet { background: #ede9fe; }
+.blue { background: #dbeafe; }
+.pink { background: #fce7f3; }
+.green { background: #dcfce7; }
+.d-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin-bottom: 12px; }
+.d-row.two { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+.d-card { background: white; border-radius: 14px; padding: 14px; box-shadow: 0 2px 10px #0000000d; }
+.d-card h3 { margin: 0 0 10px; font-size: 15px; }
+.d-house { height: 150px; display: grid; place-items: center; font-size: 90px; border-radius: 10px; background: linear-gradient(#1e3a8a, #7c3aed 70%, #166534); }
+.d-door { display: flex; flex-direction: column; align-items: center; padding: 20px; font-size: 14px; background: #dcfce7; border-radius: 10px; }
+.d-door strong { font-size: 24px; color: #15803d; }
+.d-line { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid #eee; }
+.d-line div { flex: 1; }
+.d-line small { display: block; color: #6b7280; }
+.d-bulb { font-size: 34px; filter: grayscale(1); opacity: .4; }
+.d-bulb.on { filter: drop-shadow(0 0 10px #a855f7); opacity: 1; }
+@media (max-width: 700px) { .d-app { flex-direction: column; } .d-app .d-side { width: auto; } }
