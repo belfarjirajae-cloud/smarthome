@@ -12,29 +12,28 @@ const int TRIG = 18, ECHO = 19;
 const float SEUIL_CM = 100;
 const unsigned long DUREE_MS = 30000;
 
-bool on[2] = {false, false};
+int level[2] = {0, 0};
 bool doorOpen = false;
 WiFiClient net;
 PubSubClient mqtt(net);
 unsigned long lastTry = 0, lastSend = 0, lastRead = 0, lastSeen = 0;
 
-void publishState(const String& id, const char* state) {
+void publishState(const String& id, const char* state, int lvl = -1) {
   time_t now = time(nullptr);
-  
   char ts[25], out[200];
   strftime(ts, sizeof(ts), "%Y-%m-%dT%H:%M:%SZ", gmtime(&now));
   JsonDocument doc;
   doc["deviceId"] = id;
   doc["state"] = state;
+  if (lvl >= 0) doc["level"] = lvl;
   doc["source"] = SOURCE;
   doc["timestamp"] = ts;
   serializeJson(doc, out);
   mqtt.publish(BASE "/telemetry", out);
-    Serial.println(out);
 }
 
 void sendState(int i) {
-  publishState(String("led") + (i + 1), on[i] ? "ON" : "OFF");
+  publishState(String("led") + (i + 1), level[i] > 0 ? "ON" : "OFF", level[i]);
 }
 
 float distanceCm() {
@@ -70,11 +69,13 @@ void onCommand(char* topic, byte* payload, unsigned int len) {
   String id = doc["deviceId"] | "";
   String action = doc["action"] | "";
   if (action != "ON" && action != "OFF") return;
+  int lvl = doc["level"] | (action == "ON" ? 100 : 0);
+  lvl = constrain(lvl, 0, 100);        // validation
   for (int i = 0; i < 2; i++) {
     if (id == String("led") + (i + 1)) {
-      on[i] = action == "ON";
-      digitalWrite(PINS[i], on[i]);
-      Serial.println("Command OK " + id + " " + action);
+      level[i] = lvl;
+      analogWrite(PINS[i], map(lvl, 0, 100, 0, 255));
+      Serial.println("Command OK " + id + " " + String(lvl) + "%");
       sendState(i);
     }
   }
@@ -94,7 +95,7 @@ void setup() {
 }
 
 void loop() {
-  readSensor();   // la LED jaune marche meme sans Internet
+  readSensor();
   if (WiFi.status() != WL_CONNECTED) return;
   if (!mqtt.connected()) {
     if (millis() - lastTry < 5000) return;

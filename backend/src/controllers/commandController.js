@@ -3,82 +3,42 @@ const Command = require('../models/Command');
 const Device = require('../models/Device');
 const mqttClient = require('../mqtt/mqttClient');
 
+const fail = (res, status, message) => res.status(status).json({ success: false, message });
+
 const sendCommand = async (req, res) => {
     try {
-        const { deviceId, action } = req.body;
+        let { deviceId, action, level } = req.body;
 
-        if (!deviceId || !['ON', 'OFF'].includes(action)) {
-            return res.status(400).json({
-                success: false,
-                message: 'deviceId et action ON/OFF sont obligatoires'
-            });
+        if (level !== undefined) {
+            if (!Number.isInteger(level) || level < 0 || level > 100) {
+                return fail(res, 400, 'level doit être un entier entre 0 et 100');
+            }
+            action = level > 0 ? 'ON' : 'OFF';
         }
+        if (typeof deviceId !== 'string' || !['ON', 'OFF'].includes(action)) {
+            return fail(res, 400, 'deviceId et action ON/OFF sont obligatoires');
+        }
+        if (level === undefined) level = action === 'ON' ? 100 : 0;
 
         const device = await Device.findOne({ deviceId });
-
-        if (!device) {
-            return res.status(404).json({
-                success: false,
-                message: 'Appareil introuvable'
-            });
-        }
-
-        if (device.type !== 'LED') {
-            return res.status(400).json({
-                success: false,
-                message: 'Les commandes sont réservées aux LED'
-            });
-        }
+        if (!device) return fail(res, 404, 'Appareil introuvable');
+        if (device.type !== 'LED') return fail(res, 400, 'Les commandes sont réservées aux LED');
         if (req.user.role !== 'ADMIN' &&
-        !(await Room.exists({ _id: device.room, assignedUsers: req.user.id }))) {
-        return res.status(403).json({ success: false, message: 'Accès refusé' });
-       }
-        const command = await Command.create({
-            device: device._id,
-            user: req.user.id,
-            action,
-            status: 'pending'
-        });
-
-        if (!mqttClient.connected) {
-            command.status = 'failed';
-            await command.save();
-
-            return res.status(503).json({
-                success: false,
-                message: 'Connexion MQTT indisponible',
-                data: command
-            });
+            !(await Room.exists({ _id: device.room, assignedUsers: req.user.id }))) {
+            return fail(res, 403, 'Accès refusé');
         }
+        if (!mqttClient.connected) return fail(res, 503, 'Connexion MQTT indisponible');
 
-        const topic = `${process.env.MQTT_TOPIC_PREFIX}/command`;
-        const payload = JSON.stringify({
-            deviceId: device.deviceId,
-            action,
-            timestamp: new Date().toISOString()
+        const command = await Command.create({ device: device._id, user: req.user.id, action, level });
+        const payload = JSON.stringify({ deviceId, action, level, timestamp: new Date().toISOString() });
+        mqttClient.publish(`${process.env.MQTT_TOPIC_PREFIX}/command`, payload, { qos: 1 }, async (error) => {
+            command.status = error ? 'failed' : 'sent';
+            await command.save().catch(() => {});
         });
 
-        mqttClient.publish(topic, payload, { qos: 1 }, async (error) => {
-            if (error) {
-                command.status = 'failed';
-            } else {
-                command.status = 'sent';
-            }
-
-            await command.save();
-        });
-
-        return res.status(202).json({
-            success: true,
-            message: 'Commande envoyée',
-            data: command
-        });
-
+        res.status(202).json({ success: true, data: command });
     } catch (error) {
-        return res.status(500).json({
-            success: false,
-            message: error.message
-        });
+        fail(res, 500, error.message);
     }
 };
 

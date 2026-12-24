@@ -19,7 +19,7 @@ const commandSchema = new mongoose.Schema({
         enum: ['ON', 'OFF'],
         required: true
     },
-
+        level: { type: Number, min: 0, max: 100 },
     status: {
         type: String,
         enum: ['pending', 'sent', 'failed'],
