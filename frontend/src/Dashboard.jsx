@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import './dashboard.css'
+import Journal from './Journal'
 
 export default function Dashboard({ token, logout }) {
   const [devices, setDevices] = useState([])
@@ -109,7 +110,7 @@ export default function Dashboard({ token, logout }) {
             ))}
           </section>
         </div>
-
+         <Journal token={token} />
         <div className="d-row two">
           <section className="d-card" id="alerts">
             <h3>🔔 Recent Alerts</h3>
