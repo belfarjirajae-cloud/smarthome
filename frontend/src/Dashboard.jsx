@@ -33,7 +33,12 @@ export default function Dashboard({ token, logout }) {
       setTimeout(load, 1000)
     } catch (e) { setError(e.message) }
   }
-
+    async function run(s) {
+    try {
+      await api('/api/scenarios/' + s._id + '/run', { method: 'POST' })
+      setTimeout(load, 1500)
+    } catch (e) { setError(e.message) }
+  }
   useEffect(() => {
     load()
     const timer = setInterval(load, 3000)
@@ -117,7 +122,7 @@ export default function Dashboard({ token, logout }) {
             <h3>▶️ Scenarios</h3>
             {scenarios.length === 0 && <p>No scenarios</p>}
             {scenarios.map((s) => (
-              <div key={s._id} className="d-line">🌙<div><b>{s.name}</b><small>{s.description}</small></div></div>
+             <div key={s._id} className="d-line">🌙<div><b>{s.name}</b><small>   {s.description}</small></div><button onClick={() => run(s)}>Lancer</button></div>
             ))}
           </section>
         </div>
