@@ -1,12 +1,9 @@
 import { useEffect, useState } from 'react'
-import Chart from './Chart'
-
 export default function Dashboard({ token, logout }) {
-  const isAdmin = localStorage.getItem('role') === 'ADMIN'
+  
   const [devices, setDevices] = useState([])
   const [alerts, setAlerts] = useState([])
   const [scenarios, setScenarios] = useState([])
-  const [last, setLast] = useState(null)
   const [error, setError] = useState('')
 
   async function api(url, options = {}) {
@@ -15,43 +12,65 @@ export default function Dashboard({ token, logout }) {
       headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }
     })
     if (res.status === 401) { logout(); throw new Error('Session expirée') }
-    if (!res.ok) throw new Error('Erreur ' + res.status)
-    return res.json()
+    if (!res.ok) throw new Error('Erreur ' + res.status + ' ' + url)
+    return (await res.json()).data
   }
 
   async function load() {
     try {
-      setDevices(await api('/api/my-devices'))
+      setDevices(await api('/api/devices'))
       setAlerts(await api('/api/alerts'))
-      if (isAdmin) {
-        setScenarios(await api('/api/scenarios'))
-        setLast((await api('/api/measures'))[0])
-      }
+      setScenarios(await api('/api/scenarios'))
       setError('')
     } catch (e) { setError(e.message) }
   }
 
-  async function post(url, body) {
+  async function command(deviceId, action) {
     try {
-      await api(url, { method: 'POST', body: JSON.stringify(body) })
-      await load()
+      await api('/api/commands', { method: 'POST', body: JSON.stringify({ deviceId, action }) })
+      setTimeout(load, 1000)
     } catch (e) { setError(e.message) }
   }
 
   useEffect(() => {
     load()
-    const timer = setInterval(load, 5000)
+    const timer = setInterval(load, 3000)
     return () => clearInterval(timer)
   }, [])
 
-  const rooms = new Set(devices.map((d) => d.room?._id)).size
-  const online = last && Date.now() - new Date(last.timestamp) < 20000
+  const rooms = {}
+  for (const d of devices) {
+    const name = d.room?.name || 'Sans pièce'
+    if (!rooms[name]) rooms[name] = []
+    rooms[name].push(d)
+  }
+  const roomCount = new Set(devices.map((d) => d.room?.name).filter(Boolean)).size
+  const online = devices.some((d) => d.lastSeen && Date.now() - new Date(d.lastSeen) < 20000)
   const stats = [
-    ['🏠', 'Pièces', rooms],
+    ['🏠', 'Pièces', roomCount],
     ['💡', 'Appareils', devices.length],
     ['🔔', 'Alertes', alerts.length],
-    ['📶', 'ESP32', !last ? '—' : online ? 'En ligne' : 'Hors ligne']
+    ['📶', 'ESP32', online ? 'En ligne' : 'Hors ligne']
   ]
+
+  function device(d) {
+    const isLed = d.type === 'LED'
+    const active = d.state === 'ON' || d.state === 'OPEN'
+    const source = d.source === 'simulated' ? 'simulé' : d.source ? 'réel' : 'source inconnue'
+    return (
+      <div key={d._id} className="card center">
+        <div className={active ? 'bulb on' : 'bulb'}>{isLed ? '💡' : '🚪'}</div>
+        <h3>{d.name}</h3>
+        <small>{d.state || 'état inconnu'}, {source}</small>
+       {isLed && (
+          <div>
+            <button onClick={() => command(d.deviceId, 'ON')}>ON</button>
+            <button onClick={() => command(d.deviceId, 'OFF')}>OFF</button>
+          </div>
+        )}
+      </div>
+    )
+  }
 
   return (
     <div className="layout">
@@ -59,7 +78,7 @@ export default function Dashboard({ token, logout }) {
         <h2>🏡 Smart Home</h2>
         <a href="#home">Dashboard</a>
         <a href="#devices">Appareils</a>
-        {isAdmin && <a href="#scenarios">Scénarios</a>}
+        <a href="#scenarios">Scénarios</a>
         <a href="#alerts">Alertes</a>
         <button onClick={logout}>Se déconnecter</button>
       </aside>
@@ -67,61 +86,30 @@ export default function Dashboard({ token, logout }) {
       <div className="content" id="home">
         <h1>Bienvenue 👋</h1>
         {error && <p className="error">{error}</p>}
-
         <div className="grid">
           {stats.map(([icon, label, value]) => (
             <div key={label} className="card">{icon} {label}<strong>{value}</strong></div>
           ))}
         </div>
 
-        {last && (
-          <div className="card">
-            🌡️ Température<strong>{last.temperature} °C</strong>
-            <small>
-              {last.source === 'simulated' ? 'Donnée simulée' : 'Donnée réelle'}
-              {' · '}{new Date(last.timestamp).toLocaleTimeString()}
-            </small>
-          </div>
-        )}
-
-        {isAdmin && <Chart token={token} />}
-
         <h2 id="devices">Appareils</h2>
-        <div className="grid">
-          {devices.map((d) => (
-            <div key={d._id} className="card center">
-              <div className={d.level > 0 ? 'bulb on' : 'bulb'}>💡</div>
-              <h3>{d.name}</h3>
-              <small>{d.room?.name} · {d.level > 0 ? `ON ${d.level}%` : 'OFF'}</small>
-              <div>
-                {[[100, 'ON'], [30, '30%'], [0, 'OFF']].map(([level, text]) => (
-                  <button key={level} onClick={() => post(`/api/devices/${d._id}/command`, { level })}>
-                    {text}
-                  </button>
-                ))}
-              </div>
-            </div>
-          ))}
-        </div>
+        {Object.entries(rooms).map(([name, list]) => (
+          <section key={name}>
+            <h3>{name}</h3>
+            <div className="grid">{list.map(device)}</div>
+          </section>
+        ))}
 
-        {isAdmin && (
-          <>
-            <h2 id="scenarios">Scénarios</h2>
-            {scenarios.map((s) => (
-              <div key={s._id} className="card row">
-                <span>🌙 {s.name} {s.time && `(${s.time})`}</span>
-                <button onClick={() => post(`/api/scenarios/${s._id}/run`, {})}>Lancer</button>
-              </div>
-            ))}
-          </>
-        )}
+        <h2 id="scenarios">Scénarios</h2>
+        {scenarios.length === 0 && <p>Aucun scénario</p>}
+        {scenarios.map((s) => (
+          <div key={s._id} className="card">{s.name}</div>
+        ))}
 
         <h2 id="alerts">Alertes récentes</h2>
+        {alerts.length === 0 && <p>Aucune alerte</p>}
         {alerts.slice(0, 5).map((a) => (
-          <div key={a._id} className="card row">
-            <span>⚠️ {a.message}</span>
-            <small>{new Date(a.timestamp).toLocaleTimeString()}</small>
-          </div>
+          <div key={a._id} className="card">⚠️ {a.message}</div>
         ))}
       </div>
     </div>

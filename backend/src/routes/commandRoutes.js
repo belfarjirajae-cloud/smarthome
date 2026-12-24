@@ -9,6 +9,6 @@ const { sendCommand } = require('../controllers/commandController');
 router.use(verifyToken);
 
 // Envoyer une commande à une LED
-router.post('/', verifyRole('ADMIN'), sendCommand);
+router.post('/', sendCommand);
 
 module.exports = router;
