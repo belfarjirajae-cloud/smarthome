@@ -61,7 +61,7 @@ mqttClient.on('message', async (receivedTopic, message) => {
 
         const device = await Device.findOneAndUpdate(
             { deviceId: data.deviceId },
-            { state: data.state, lastSeen: new Date(), source: data.source, connectionStatus: 'online' },
+            { state: data.state, lastSeen: new Date(), source:                    data.source, connectionStatus: 'online', ...(Number.isInteger(data.level) && data.level >= 0 && data.level <= 100 && { level: data.level }) },
             { returnDocument: 'after', runValidators: true }
         );
         if (!device) return console.log('Appareil introuvable :', data.deviceId);
