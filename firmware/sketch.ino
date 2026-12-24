@@ -20,7 +20,7 @@ unsigned long lastTry = 0, lastSend = 0, lastRead = 0, lastSeen = 0;
 
 void publishState(const String& id, const char* state) {
   time_t now = time(nullptr);
-  if (now < 1700000000) return;
+  
   char ts[25], out[200];
   strftime(ts, sizeof(ts), "%Y-%m-%dT%H:%M:%SZ", gmtime(&now));
   JsonDocument doc;
@@ -30,6 +30,7 @@ void publishState(const String& id, const char* state) {
   doc["timestamp"] = ts;
   serializeJson(doc, out);
   mqtt.publish(BASE "/telemetry", out);
+    Serial.println(out);
 }
 
 void sendState(int i) {

@@ -9,7 +9,6 @@ const prefix = process.env.MQTT_TOPIC_PREFIX;
 const telemetryTopic = `${prefix}/telemetry`;
 const commandTopic = `${prefix}/command`;
 
-// Un minuteur par pièce
 const automationTimers = new Map();
 
 mqttClient.on('connect', () => {
@@ -19,7 +18,6 @@ mqttClient.on('connect', () => {
     });
 });
 
-// Envoyer une commande MQTT et enregistrer son statut
 async function publishCommand(device, action) {
     const command = await Command.create({ device: device._id, action, status: 'pending' });
     if (!mqttClient.connected) {
@@ -32,26 +30,47 @@ async function publishCommand(device, action) {
         command.status = error ? 'failed' : 'sent';
         await command.save().catch(() => {});
     });
-    console.log(`Commande ${action} envoyée à ${device.deviceId}`);
 }
 
-// Porte ouverte -> toutes les LED de la pièce ON -> attendre -> OFF
 async function executeDoorAutomation(sensor) {
     const scenario = await Scenario.findOne({ trigger: 'DOOR_OPEN', action: 'LED_ON', isActive: true });
-    if (!scenario) return console.log('Aucun scénario actif trouvé.');
+    if (!scenario) return;
 
     const leds = await Device.find({ type: 'LED', room: sensor.room });
     const key = sensor.room.toString();
     clearTimeout(automationTimers.get(key));
 
     for (const led of leds) await publishCommand(led, 'ON');
-    console.log(`Lampes allumées. Extinction dans ${scenario.duration} secondes.`);
-
     automationTimers.set(key, setTimeout(async () => {
         for (const led of leds) await publishCommand(led, 'OFF');
         automationTimers.delete(key);
-        console.log("Fin de l'automatisation : lampes éteintes.");
     }, scenario.duration * 1000));
 }
 
-// Réception des données des
+mqttClient.on('message', async (receivedTopic, message) => {
+    if (receivedTopic !== telemetryTopic) return;
+    try {
+        const data = JSON.parse(message.toString());
+        if (
+            typeof data.deviceId !== 'string' ||
+            !['ON', 'OFF', 'OPEN', 'CLOSED'].includes(data.state) ||
+            !['real', 'simulated'].includes(data.source)
+        ) {
+            return console.log('Données MQTT invalides :', data);
+        }
+
+        const device = await Device.findOneAndUpdate(
+            { deviceId: data.deviceId },
+            { state: data.state, lastSeen: new Date(), source: data.source, connectionStatus: 'online' },
+            { returnDocument: 'after', runValidators: true }
+        );
+        if (!device) return console.log('Appareil introuvable :', data.deviceId);
+        console.log('Recu :', data.deviceId, data.state);
+
+        if (device.type === 'SENSOR' && data.state === 'OPEN') {
+            await executeDoorAutomation(device);
+        }
+    } catch (error) {
+        console.error('Erreur traitement MQTT :', error.message);
+    }
+});
