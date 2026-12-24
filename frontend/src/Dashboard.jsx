@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
-
 export default function Dashboard({ token, logout }) {
-  const isAdmin = localStorage.getItem('role') === 'ADMIN'
+  
   const [devices, setDevices] = useState([])
   const [alerts, setAlerts] = useState([])
   const [scenarios, setScenarios] = useState([])
@@ -63,7 +62,7 @@ export default function Dashboard({ token, logout }) {
         <div className={active ? 'bulb on' : 'bulb'}>{isLed ? '💡' : '🚪'}</div>
         <h3>{d.name}</h3>
         <small>{d.state || 'état inconnu'}, {source}</small>
-        {isAdmin && isLed && (
+       {isLed && (
           <div>
             <button onClick={() => command(d.deviceId, 'ON')}>ON</button>
             <button onClick={() => command(d.deviceId, 'OFF')}>OFF</button>

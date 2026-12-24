@@ -1,4 +1,4 @@
-
+const Room = require('../models/Room');
 const Command = require('../models/Command');
 const Device = require('../models/Device');
 const mqttClient = require('../mqtt/mqttClient');
@@ -29,7 +29,10 @@ const sendCommand = async (req, res) => {
                 message: 'Les commandes sont réservées aux LED'
             });
         }
-
+        if (req.user.role !== 'ADMIN' &&
+        !(await Room.exists({ _id: device.room, assignedUsers: req.user.id }))) {
+        return res.status(403).json({ success: false, message: 'Accès refusé' });
+       }
         const command = await Command.create({
             device: device._id,
             user: req.user.id,
