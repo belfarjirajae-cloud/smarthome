@@ -2,6 +2,7 @@ const mqttClient = require('./mqttClient');
 const Device = require('../models/Device');
 const Scenario = require('../models/Scenario');
 const Command = require('../models/Command');
+const Alert = require('../models/Alert');
 
 require('dotenv').config();
 
@@ -59,15 +60,33 @@ mqttClient.on('message', async (receivedTopic, message) => {
             return console.log('Données MQTT invalides :', data);
         }
 
+        // الحالة القديمة قبل التحديث، باش ما نعاودوش نخلقو تنبيه كل heartbeat
+        const previous = await Device.findOne({ deviceId: data.deviceId }).select('state');
+
         const device = await Device.findOneAndUpdate(
             { deviceId: data.deviceId },
-            { state: data.state, lastSeen: new Date(), source:                    data.source, connectionStatus: 'online', ...(Number.isInteger(data.level) && data.level >= 0 && data.level <= 100 && { level: data.level }) },
+            {
+                state: data.state,
+                lastSeen: new Date(),
+                source: data.source,
+                connectionStatus: 'online',
+                ...(Number.isInteger(data.level) && data.level >= 0 && data.level <= 100 && { level: data.level })
+            },
             { returnDocument: 'after', runValidators: true }
         );
         if (!device) return console.log('Appareil introuvable :', data.deviceId);
         console.log('Recu :', data.deviceId, data.state);
 
         if (device.type === 'SENSOR' && data.state === 'OPEN') {
+            // تنبيه غير ملي الباب كيتحل من جديد
+            if (previous?.state !== 'OPEN') {
+                await Alert.create({
+                    device: device._id,
+                    type: 'WARNING',
+                    message: 'Porte ouverte'
+                });
+                console.log('Alerte créée : Porte ouverte');
+            }
             await executeDoorAutomation(device);
         }
     } catch (error) {

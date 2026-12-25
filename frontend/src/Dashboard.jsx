@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import './dashboard.css'
 import Horaires from './Horaires'
-import Niveau from './Niveau' 
+import Niveau from './Niveau'
 import Journal from './Journal'
+import Scenarios from './Scenarios'
 
 export default function Dashboard({ token, logout }) {
   const [devices, setDevices] = useState([])
@@ -36,12 +37,14 @@ export default function Dashboard({ token, logout }) {
       setTimeout(load, 1000)
     } catch (e) { setError(e.message) }
   }
-    async function run(s) {
+
+  async function run(s) {
     try {
       await api('/api/scenarios/' + s._id + '/run', { method: 'POST' })
       setTimeout(load, 1500)
     } catch (e) { setError(e.message) }
   }
+
   useEffect(() => {
     load()
     const timer = setInterval(load, 3000)
@@ -112,9 +115,11 @@ export default function Dashboard({ token, logout }) {
             ))}
           </section>
         </div>
-         <Niveau token={token} />
-         <Journal token={token} />
-          <Horaires token={token} />
+
+        <Niveau token={token} />
+        <Journal token={token} />
+        <Horaires token={token} />
+
         <div className="d-row two">
           <section className="d-card" id="alerts">
             <h3>🔔 Recent Alerts</h3>
@@ -123,13 +128,8 @@ export default function Dashboard({ token, logout }) {
               <div key={a._id} className="d-line">⚠️<div><b>{a.message}</b></div></div>
             ))}
           </section>
-          <section className="d-card" id="scenarios">
-            <h3>▶️ Scenarios</h3>
-            {scenarios.length === 0 && <p>No scenarios</p>}
-            {scenarios.map((s) => (
-             <div key={s._id} className="d-line">🌙<div><b>{s.name}</b><small>   {s.description}</small></div><button onClick={() => run(s)}>Lancer</button></div>
-            ))}
-          </section>
+
+          <Scenarios token={token} scenarios={scenarios} run={run} reload={load} />
         </div>
       </div>
     </div>

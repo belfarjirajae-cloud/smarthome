@@ -4,7 +4,10 @@
 #include <time.h>
 
 #define BASE "kit-esp32/09/b"
-#define SOURCE "simulated"
+#define SOURCE "real"
+
+const char* WIFI_SSID = "test";
+const char* WIFI_PASS = "12345678";
 
 const int PINS[2] = {2, 4};              // rouge, verte : salon
 const int LED_PORTE = 5;                 // jaune : capteur seulement
@@ -49,7 +52,8 @@ float distanceCm() {
 void readSensor() {
   if (millis() - lastRead < 500) return;
   lastRead = millis();
-  bool open = distanceCm() < SEUIL_CM;
+  float d = distanceCm();
+  bool open = doorOpen ? (d < SEUIL_CM + 20) : (d < SEUIL_CM - 20);
   if (open) {
     lastSeen = millis();
     digitalWrite(LED_PORTE, HIGH);
@@ -70,7 +74,7 @@ void onCommand(char* topic, byte* payload, unsigned int len) {
   String action = doc["action"] | "";
   if (action != "ON" && action != "OFF") return;
   int lvl = doc["level"] | (action == "ON" ? 100 : 0);
-  lvl = constrain(lvl, 0, 100);        // validation
+  lvl = constrain(lvl, 0, 100);
   for (int i = 0; i < 2; i++) {
     if (id == String("led") + (i + 1)) {
       level[i] = lvl;
@@ -87,7 +91,14 @@ void setup() {
   pinMode(LED_PORTE, OUTPUT);
   pinMode(TRIG, OUTPUT);
   pinMode(ECHO, INPUT);
-  WiFi.begin("Wokwi-GUEST", "", 6);
+
+  WiFi.begin(WIFI_SSID, WIFI_PASS);
+  while (WiFi.status() != WL_CONNECTED) {
+    delay(500);
+    Serial.print(".");
+  }
+  Serial.println(" WiFi OK");
+
   configTime(0, 0, "pool.ntp.org");
   mqtt.setServer("broker.emqx.io", 1883);
   mqtt.setKeepAlive(60);
@@ -96,7 +107,15 @@ void setup() {
 
 void loop() {
   readSensor();
-  if (WiFi.status() != WL_CONNECTED) return;
+
+  if (WiFi.status() != WL_CONNECTED) {
+    if (millis() - lastTry >= 5000) {
+      lastTry = millis();
+      WiFi.reconnect();
+    }
+    return;
+  }
+
   if (!mqtt.connected()) {
     if (millis() - lastTry < 5000) return;
     lastTry = millis();
@@ -108,6 +127,7 @@ void loop() {
     }
     return;
   }
+
   mqtt.loop();
   if (millis() - lastSend >= 5000) {
     lastSend = millis();
