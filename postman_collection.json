@@ -134,7 +134,7 @@
         "header": [],
         "body": {
           "mode": "raw",
-          "raw": "{\r\n  \"email\": \"elkharraz.ibtisam@etu.uae.ac.ma\",\r\n  \"password\": \"XXXX\"\r\n}",
+          "raw": "{\r\n  \"email\": \"admin@example.com\",\r\n  \"password\": \"XXXX\"\r\n}",
           "options": {
             "raw": {
               "language": "json"
